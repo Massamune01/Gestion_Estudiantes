@@ -1,0 +1,97 @@
+@startuml
+' Diagrama basado en las clases actuales del proyecto Domain.
+title Gestión de estudiantes por asignatura - relaciones del modelo
+
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+hide empty members
+
+package "Domain" {
+	class Docente {
+		+Id: int
+		+Nombre: string
+		+Asignaturas: IReadOnlyList<Asignatura>
+		+AgregarAsignatura(id: int, nombre: string): OperationResult
+	}
+
+	class Asignatura {
+		+Id: int
+		+Nombre: string
+		+Docente: Docente?
+		+Grupos: IReadOnlyList<Grupo>
+		+AgregarGrupo(id: int, nombre: string): OperationResult
+	}
+
+	class Grupo {
+		+Id: int
+		+Nombre: string
+		+Asignatura: Asignatura
+		+Estudiantes: IReadOnlyList<Estudiante>
+		+AgregarEstudiante(estudiante: Estudiante): OperationResult
+		+RegistrarCalificacion(idEstudiante: int, tipo: TipoCalificacion, nota: decimal): OperationResult
+		+CalcularPorcentajeAprobados(): OperationResult
+	}
+
+	abstract class Estudiante {
+		+Id: int
+		+Nombre: string
+		+Calificaciones: IReadOnlyList<Calificacion>
+		+PromedioExamenes: decimal
+		+PromedioPracticas: decimal
+		+NotaFinal: decimal
+		+EstaAprobado: bool
+		+ObtenerDetalleModalidad(): string
+	}
+
+	class EstudiantePresencial {
+		+Aula: string
+		+ObtenerDetalleModalidad(): string
+	}
+
+	class EstudianteDistancia {
+		+Plataforma: string
+		+ObtenerDetalleModalidad(): string
+	}
+
+	class Calificacion {
+		+Tipo: TipoCalificacion
+		+Nota: decimal
+	}
+
+	enum TipoCalificacion {
+		Examen
+		Practica
+	}
+
+	class OperationResult {
+		+message: string
+		+success: bool
+		+data: dynamic
+	}
+}
+
+Docente "1" -- "0..*" Asignatura : imparte
+Asignatura "1" -- "0..*" Grupo : organiza
+Grupo "0..*" -- "0..*" Estudiante : inscribe
+Estudiante "1" *-- "0..*" Calificacion : registra
+Calificacion --> TipoCalificacion : clasifica
+Estudiante <|-- EstudiantePresencial
+Estudiante <|-- EstudianteDistancia
+
+Docente ..> OperationResult : devuelve
+Asignatura ..> OperationResult : devuelve
+Grupo ..> OperationResult : devuelve
+
+note right of Estudiante
+  NotaFinal = promedio de exámenes * 60%
+			 + promedio de prácticas * 40%
+  Una categoría sin notas aporta cero.
+  Aprobado si NotaFinal >= 70.
+end note
+
+note bottom of Grupo
+  La relación Grupo-Estudiante se muestra como asociación:
+  el modelo almacena estudiantes por grupo y no impide
+  que una misma instancia se inscriba en más de un grupo.
+end note
+@enduml
